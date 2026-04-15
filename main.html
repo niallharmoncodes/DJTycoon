@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DJ Tycoon</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #2a2a3a;
+      --accent: #e040fb;
+      --accent2: #00e5ff;
+      --gold: #ffd740;
+      --text: #f0f0ff;
+      --muted: #6b6b8a;
+      --common: #9e9e9e;
+      --uncommon: #66bb6a;
+      --rare: #42a5f5;
+      --epic: #ab47bc;
+      --legendary: #ffd740;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(224,64,251,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(224,64,251,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,0.9);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .stat-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+    .stat-value { font-size: 1rem; font-weight: 500; color: var(--accent2); }
+
+    .hype-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .hype-bar {
+      width: 100px;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .hype-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      gap: 0;
+      height: calc(100vh - 65px);
+    }
+
+    .panel {
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* Club Center */
+    .club-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      position: relative;
+    }
+
+    .club-scene {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 16/9;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .dancefloor {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 40%;
+      background: linear-gradient(0deg, rgba(224,64,251,0.15), transparent);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      gap: 4px;
+    }
+
+    .crowd-person {
+      width: 8px;
+      border-radius: 4px 4px 0 0;
+      animation: bounce var(--spd, 0.8s) ease-in-out infinite alternate;
+      opacity: 0.7;
+    }
+
+    @keyframes bounce {
+      from { transform: scaleY(0.7); }
+      to   { transform: scaleY(1.2); }
+    }
+
+    .dj-booth {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      font-size: 2rem;
+    }
+
+    .now-playing {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.65rem;
+      color: var(--accent2);
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:0.6} 50%{opacity:1} }
+
+    .light-beams {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 60%;
+      pointer-events: none;
+    }
+    .beam {
+      position: absolute;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      border-radius: 1px;
+      opacity: 0.3;
+      animation: sweep var(--dur, 3s) ease-in-out infinite alternate;
+      transform-origin: top center;
+    }
+    @keyframes sweep { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+
+    /* Pull button */
+    .pull-area { text-align: center; width: 100%; max-width: 400px; }
+
+    .btn-pull {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent), #9c27b0);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.2s;
+      text-transform: uppercase;
+    }
+    .btn-pull:hover { filter: brightness(1.15); }
+    .btn-pull:active { transform: scale(0.97); }
+    .btn-pull:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .pull-cost { font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
+
+    /* Pull animation */
+    .pull-result {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 48px;
+      text-align: center;
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+    .pull-result.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .pull-result-rarity {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      margin-bottom: 8px;
+    }
+    .pull-result-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .pull-result-bonus { font-size: 0.75rem; color: var(--muted); }
+
+    /* Playlist */
+    .playlist-slots { display: flex; flex-direction: column; gap: 8px; }
+
+    .song-slot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .song-slot::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+    }
+    .song-slot.common::before   { background: var(--common); }
+    .song-slot.uncommon::before { background: var(--uncommon); }
+    .song-slot.rare::before     { background: var(--rare); }
+    .song-slot.epic::before     { background: var(--epic); }
+    .song-slot.legendary::before { background: var(--legendary); }
+
+    .song-slot.empty { opacity: 0.3; border-style: dashed; }
+
+    .song-icon { font-size: 1.1rem; }
+    .song-info { flex: 1; min-width: 0; }
+    .song-name { font-size: 0.75rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-rarity-tag { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .song-bonus { font-size: 0.7rem; color: var(--accent2); white-space: nowrap; }
+
+    .slot-num { font-size: 0.6rem; color: var(--muted); }
+
+    /* Upgrades */
+    .upgrade-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .upgrade-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .upgrade-card:hover:not(.maxed):not(.cant-afford) {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+    .upgrade-card.cant-afford { opacity: 0.5; cursor: not-allowed; }
+    .upgrade-card.maxed { opacity: 0.4; cursor: default; }
+
+    .upgrade-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .upgrade-name { font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700; }
+    .upgrade-level { font-size: 0.65rem; color: var(--accent); }
+    .upgrade-desc { font-size: 0.65rem; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+    .upgrade-cost { font-size: 0.7rem; color: var(--gold); }
+
+    /* Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 190;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Cash tick animation */
+    @keyframes cashTick {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-30px); opacity: 0; }
+    }
+    .cash-tick {
+      position: fixed;
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 500;
+      pointer-events: none;
+      animation: cashTick 1s ease forwards;
+      z-index: 300;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎧 DJ TYCOON</div>
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-label">Cash</span>
+      <span class="stat-value" id="cashDisplay">$0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Per sec</span>
+      <span class="stat-value" id="cpsDisplay">$0/s</span>
+    </div>
+    <div class="hype-bar-wrap">
+      <div class="stat">
+        <span class="stat-label">Hype</span>
+      </div>
+      <div class="hype-bar">
+        <div class="hype-fill" id="hypeFill" style="width:0%"></div>
+      </div>
+      <span id="hypeVal" style="font-size:0.7rem;color:var(--accent)">0%</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: Playlist -->
+  <div class="panel">
+    <div class="panel-title">📀 Playlist</div>
+    <div class="playlist-slots" id="playlistSlots"></div>
+    <div style="margin-top:16px;font-size:0.65rem;color:var(--muted);line-height:1.6" id="playlistStats"></div>
+  </div>
+
+  <!-- CENTER: Club -->
+  <div class="club-center">
+    <div class="club-scene" id="clubScene">
+      <div class="now-playing" id="nowPlaying">♫ No tracks loaded</div>
+      <div class="light-beams" id="lightBeams"></div>
+      <div class="dj-booth">🎛️</div>
+      <div class="dancefloor" id="dancefloor"></div>
+    </div>
+
+    <div class="pull-area">
+      <button class="btn-pull" id="pullBtn" onclick="pullSong()">
+        🎵 Pull a Song
+      </button>
+      <div class="pull-cost" id="pullCostLabel">Cost: $500</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Upgrades -->
+  <div class="panel">
+    <div class="panel-title">🏗️ Club Upgrades</div>
+    <div class="upgrade-list" id="upgradeList"></div>
+  </div>
+</main>
+
+<!-- Pull result overlay -->
+<div class="overlay" id="overlay" onclick="dismissPull()"></div>
+<div class="pull-result" id="pullResult">
+  <div class="pull-result-rarity" id="prRarity">RARE</div>
+  <div class="pull-result-name" id="prName">Midnight Groove</div>
+  <div class="pull-result-bonus" id="prBonus">+2.5x income</div>
+  <div style="margin-top:16px;font-size:0.7rem;color:var(--muted)">tap to dismiss</div>
+</div>
+
+<script>
+// ─── GAME STATE ───────────────────────────────────────────────────────────────
+const state = {
+  cash: 500,
+  hype: 20,
+  playlist: [],         // array of song objects
+  playlistMaxSlots: 3,
+  upgrades: {},
+  totalPulls: 0,
+  baseCPS: 3,           // always-on base income so the game gets started
+};
+
+// ─── SONG DATA ────────────────────────────────────────────────────────────────
+const RARITIES = [
+  { id: 'common',    label: 'Common',    color: '#9e9e9e', weight: 55, multiplier: 1.0,  icon: '⚪' },
+  { id: 'uncommon',  label: 'Uncommon',  color: '#66bb6a', weight: 25, multiplier: 1.5,  icon: '🟢' },
+  { id: 'rare',      label: 'Rare',      color: '#42a5f5', weight: 12, multiplier: 2.5,  icon: '🔵' },
+  { id: 'epic',      label: 'Epic',      color: '#ab47bc', weight:  6, multiplier: 5.0,  icon: '🟣' },
+  { id: 'legendary', label: 'Legendary', color: '#ffd740', weight:  2, multiplier: 12.0, icon: '🟡' },
+];
+
+const SONG_NAMES = {
+  common:    ['Basic Beat','Floor Filler','Simple Drop','4/4 Banger','Standard Issue','Main Room','The Loop','Club Ready','Keep It Going','Easy Money'],
+  uncommon:  ['Neon Nights','Bass Heavy','Groove Train','After Hours','Dancefloor Classic','Late Night Drive','Second Wind','Crowd Pleaser','Vibe Check','The Build'],
+  rare:      ['Midnight Groove','Electric Feel','Deep Space','Frequency','Subculture','Tunnel Vision','Phase Shift','Static Wave','Resonance','The Anthem'],
+  epic:      ['Gold Rush','Apex Predator','System Override','Signal Lost','Forbidden Frequency','Dark Matter','Neural Link','Blackout Protocol','Ghost Signal','Omega Wave'],
+  legendary: ['GOAT Track','Absolute Zero','God Mode','The One','Eternal Flame','Universe Collapse','Infinite Loop','Maximum Hype','Legend Status','Hall of Fame'],
+};
+
+// ─── UPGRADES ─────────────────────────────────────────────────────────────────
+const UPGRADE_DEFS = [
+  {
+    id: 'speakers',
+    name: 'Better Speakers',
+    desc: 'Bigger sound = bigger crowd.',
+    levels: [
+      { cost: 500,   effect: 'Passive: +$2/sec' },
+      { cost: 2000,  effect: 'Passive: +$8/sec' },
+      { cost: 8000,  effect: 'Passive: +$25/sec' },
+    ],
+    passive: [2, 8, 25],
+  },
+  {
+    id: 'venue',
+    name: 'Bigger Venue',
+    desc: 'More capacity, more cash.',
+    levels: [
+      { cost: 1200,  effect: '+1 playlist slot + $5/sec' },
+      { cost: 5000,  effect: '+1 playlist slot + $15/sec' },
+      { cost: 20000, effect: '+1 playlist slot + $40/sec' },
+    ],
+    passive: [5, 15, 40],
+    playlistSlot: true,
+  },
+  {
+    id: 'bar',
+    name: 'Bar & Drinks',
+    desc: 'Thirsty crowds spend money.',
+    levels: [
+      { cost: 2500,  effect: '+$10/sec' },
+      { cost: 10000, effect: '+$35/sec' },
+    ],
+    passive: [10, 35],
+  },
+  {
+    id: 'lighting',
+    name: 'Lighting Rig',
+    desc: 'Hype builds faster.',
+    levels: [
+      { cost: 1800,  effect: 'Hype rate +50%' },
+      { cost: 7500,  effect: 'Hype rate +100%' },
+    ],
+    passive: [0, 0],
+    hypeBoost: [0.5, 1.0],
+  },
+  {
+    id: 'vip',
+    name: 'VIP Section',
+    desc: 'High-rollers pay premium.',
+    levels: [
+      { cost: 15000, effect: '+$60/sec' },
+    ],
+    passive: [60],
+  },
+];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function weightedRandom(rarities) {
+  const total = rarities.reduce((s, r) => s + r.weight, 0);
+  let rand = Math.random() * total;
+  for (const r of rarities) {
+    rand -= r.weight;
+    if (rand <= 0) return r;
+  }
+  return rarities[0];
+}
+
+function fmtCash(n) {
+  if (n >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + Math.floor(n);
+}
+
+function pullCost() {
+  return Math.floor(500 * Math.pow(1.15, state.totalPulls));
+}
+
+function calcCPS() {
+  // Base from upgrades + always-on base
+  let base = state.baseCPS;
+  for (const def of UPGRADE_DEFS) {
+    const lvl = state.upgrades[def.id] || 0;
+    for (let i = 0; i < lvl; i++) base += def.passive[i] || 0;
+  }
+  // Song multiplier from playlist
+  let songMult = 1;
+  if (state.playlist.length > 0) {
+    const avgMult = state.playlist.reduce((s, song) => s + song.rarity.multiplier, 0) / state.playlist.length;
+    songMult = avgMult;
+  }
+  // Hype multiplier
+  const hypeBoost = 1 + (state.hype / 100) * 0.5;
+  return base * songMult * hypeBoost;
+}
+
+function hypeRate() {
+  let rate = 0.5; // base % per second
+  const lightLvl = state.upgrades['lighting'] || 0;
+  if (lightLvl >= 1) rate *= 1.5;
+  if (lightLvl >= 2) rate *= 2.0;
+  if (state.playlist.length > 0) {
+    const best = Math.max(...state.playlist.map(s => s.rarity.multiplier));
+    rate += best * 0.3;
+  }
+  return rate;
+}
+
+// ─── PULL SONG ────────────────────────────────────────────────────────────────
+function pullSong() {
+  const cost = pullCost();
+  if (state.cash < cost) return;
+  state.cash -= cost;
+  state.totalPulls++;
+
+  const rarity = weightedRandom(RARITIES);
+  const names = SONG_NAMES[rarity.id];
+  const name = names[Math.floor(Math.random() * names.length)];
+  const genre = ['House','Techno','Hip-Hop','Pop','Drum & Bass','Ambient'][Math.floor(Math.random()*6)];
+  const song = { name, rarity, genre, id: Date.now() };
+
+  // Add to playlist (replace oldest common if full)
+  if (state.playlist.length < state.playlistMaxSlots) {
+    state.playlist.push(song);
+  } else {
+    // Replace lowest rarity slot
+    let lowestIdx = 0;
+    let lowestMult = Infinity;
+    state.playlist.forEach((s, i) => {
+      if (s.rarity.multiplier < lowestMult) { lowestMult = s.rarity.multiplier; lowestIdx = i; }
+    });
+    if (song.rarity.multiplier >= state.playlist[lowestIdx].rarity.multiplier) {
+      state.playlist[lowestIdx] = song;
+    }
+  }
+
+  // Show pull result
+  document.getElementById('prRarity').textContent = rarity.icon + ' ' + rarity.label.toUpperCase();
+  document.getElementById('prRarity').style.color = rarity.color;
+  document.getElementById('prName').textContent = song.name;
+  document.getElementById('prName').style.color = rarity.color;
+  document.getElementById('prBonus').textContent = '+' + rarity.multiplier + 'x income weight';
+  document.getElementById('pullResult').classList.add('show');
+  document.getElementById('overlay').classList.add('show');
+
+  // Hype spike on epic/legendary
+  if (rarity.id === 'epic' || rarity.id === 'legendary') {
+    state.hype = Math.min(100, state.hype + 20);
+  }
+
+  render();
+}
+
+function dismissPull() {
+  document.getElementById('pullResult').classList.remove('show');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ─── BUY UPGRADE ─────────────────────────────────────────────────────────────
+function buyUpgrade(id) {
+  const def = UPGRADE_DEFS.find(d => d.id === id);
+  const lvl = state.upgrades[id] || 0;
+  if (lvl >= def.levels.length) return;
+  const cost = def.levels[lvl].cost;
+  if (state.cash < cost) return;
+  state.cash -= cost;
+  state.upgrades[id] = lvl + 1;
+  if (def.playlistSlot) state.playlistMaxSlots++;
+  render();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  const cps = calcCPS();
+
+  // Header stats
+  document.getElementById('cashDisplay').textContent = fmtCash(state.cash);
+  document.getElementById('cpsDisplay').textContent = fmtCash(cps) + '/s';
+  document.getElementById('hypeFill').style.width = state.hype + '%';
+  document.getElementById('hypeVal').textContent = Math.floor(state.hype) + '%';
+
+  // Pull button
+  const cost = pullCost();
+  const btn = document.getElementById('pullBtn');
+  btn.disabled = state.cash < cost;
+  document.getElementById('pullCostLabel').textContent = 'Cost: ' + fmtCash(cost);
+
+  // Playlist
+  const slotsEl = document.getElementById('playlistSlots');
+  slotsEl.innerHTML = '';
+  for (let i = 0; i < state.playlistMaxSlots; i++) {
+    const song = state.playlist[i];
+    const div = document.createElement('div');
+    if (song) {
+      div.className = 'song-slot ' + song.rarity.id;
+      div.innerHTML = `
+        <span class="song-icon">${song.rarity.icon}</span>
+        <div class="song-info">
+          <div class="song-name">${song.name}</div>
+          <div class="song-rarity-tag">${song.genre} · ${song.rarity.label}</div>
+        </div>
+        <div class="song-bonus">×${song.rarity.multiplier}</div>
+      `;
+    } else {
+      div.className = 'song-slot empty';
+      div.innerHTML = `<span class="slot-num">${i+1}</span><div class="song-info"><div class="song-name">Empty slot</div></div>`;
+    }
+    slotsEl.appendChild(div);
+  }
+
+  // Playlist stats
+  const statsEl = document.getElementById('playlistStats');
+  if (state.playlist.length > 0) {
+    const avgMult = (state.playlist.reduce((s, sg) => s + sg.rarity.multiplier, 0) / state.playlist.length).toFixed(2);
+    statsEl.textContent = `Avg multiplier: ×${avgMult}  |  Slots: ${state.playlist.length}/${state.playlistMaxSlots}`;
+  } else {
+    statsEl.textContent = `No songs loaded. Pull your first track!`;
+  }
+
+  // Now playing
+  const npEl = document.getElementById('nowPlaying');
+  if (state.playlist.length > 0) {
+    const topSong = [...state.playlist].sort((a,b) => b.rarity.multiplier - a.rarity.multiplier)[0];
+    npEl.textContent = '♫ Now playing: ' + topSong.name;
+    npEl.style.color = topSong.rarity.color;
+  }
+
+  // Crowd
+  renderCrowd(cps);
+
+  // Upgrades
+  const upgradeEl = document.getElementById('upgradeList');
+  upgradeEl.innerHTML = '';
+  for (const def of UPGRADE_DEFS) {
+    const lvl = state.upgrades[def.id] || 0;
+    const maxed = lvl >= def.levels.length;
+    const nextCost = !maxed ? def.levels[lvl].cost : null;
+    const canAfford = nextCost !== null && state.cash >= nextCost;
+
+    const card = document.createElement('div');
+    card.className = 'upgrade-card' + (maxed ? ' maxed' : (!canAfford ? ' cant-afford' : ''));
+    if (!maxed) card.onclick = () => buyUpgrade(def.id);
+
+    card.innerHTML = `
+      <div class="upgrade-top">
+        <div class="upgrade-name">${def.name}</div>
+        <div class="upgrade-level">Lv ${lvl}/${def.levels.length}</div>
+      </div>
+      <div class="upgrade-desc">${def.desc}</div>
+      ${maxed
+        ? `<div class="upgrade-cost" style="color:var(--muted)">MAXED</div>`
+        : `<div class="upgrade-cost">${fmtCash(nextCost)} — ${def.levels[lvl].effect}</div>`
+      }
+    `;
+    upgradeEl.appendChild(card);
+  }
+}
+
+function renderCrowd(cps) {
+  const dancefloor = document.getElementById('dancefloor');
+  const count = Math.min(3 + Math.floor(cps / 10), 30);
+  dancefloor.innerHTML = '';
+  const colors = ['#e040fb','#00e5ff','#ffd740','#ff5252','#69f0ae'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'crowd-person';
+    const h = 14 + Math.random() * 18;
+    const speed = 0.4 + Math.random() * 0.6;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    p.style.cssText = `height:${h}px; background:${color}; --spd:${speed}s; animation-delay:${Math.random()*0.5}s`;
+    dancefloor.appendChild(p);
+  }
+
+  // Light beams
+  const beams = document.getElementById('lightBeams');
+  if (beams.children.length < 4) {
+    beams.innerHTML = '';
+    const beamColors = ['#e040fb','#00e5ff','#ffd740','#ff5252'];
+    [20, 40, 60, 80].forEach((left, i) => {
+      const b = document.createElement('div');
+      b.className = 'beam';
+      b.style.cssText = `left:${left}%; background:${beamColors[i]}; --dur:${2+i*0.7}s; animation-delay:${i*0.3}s`;
+      beams.appendChild(b);
+    });
+  }
+}
+
+// ─── GAME TICK ────────────────────────────────────────────────────────────────
+setInterval(() => {
+  const cps = calcCPS();
+  const tick = cps / 20;
+  state.cash += tick;
+
+  // Hype decay
+  state.hype = Math.max(0, state.hype - 0.1);
+  // Hype gain from playing songs
+  if (state.playlist.length > 0) {
+    state.hype = Math.min(100, state.hype + hypeRate() / 20);
+  }
+
+  render();
+}, 50);
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
